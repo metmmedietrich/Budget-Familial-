@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Budget Familial</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -416,13 +419,6 @@ footer{text-align:center;padding:1.5rem 1rem;font-size:11px;color:var(--text3);f
     <div class="section-title">Mutuelles &amp; assurances</div><div id="charges-mutuelles"></div>
     <div class="section-title">Taxes &amp; banque</div><div id="charges-taxes"></div>
     <div class="section-title">Abonnements &amp; forfaits</div><div id="charges-abos"></div>
-    <div class="section-title">Autres dépenses</div>
-    <form id="charge-form" class="charge-add-form" onsubmit="addCharge(event)">
-      <input id="charge-name" type="text" placeholder="Nom de la dépense" aria-label="Nom de la dépense" required>
-      <input id="charge-amount" type="number" min="0" step="0.01" placeholder="Montant" aria-label="Montant de la dépense" required>
-      <button type="submit" class="btn-primary">Ajouter</button>
-    </form>
-    <div id="charges-autres"></div>
     <div class="sep"></div>
     <div class="total-row">
       <span class="total-label">Total charges communes</span>
@@ -659,10 +655,11 @@ footer{text-align:center;padding:1.5rem 1rem;font-size:11px;color:var(--text3);f
 const CHARGES_LOGEMENT=[
   {id:'credit_maison',label:'Crédit immobilier',sub:'',val:955.37},
   {id:'ass_pret_hab',label:'Assurance prêt habitation',sub:'',val:46.22},
+  {id:'csf_ass_pret',label:'CSF Assurance prêt habitation',sub:'',val:46.22},
   {id:'ass_maison',label:'Assurance habitation',sub:'',val:51.19},
 ];
 const CHARGES_ENERGIE=[
-  {id:'elec',label:'Électricité',sub:'',val:178.34},
+  {id:'elec',label:'Électricité',sub:'',val:119.25},
   {id:'gaz',label:'Gaz',sub:'',val:222.02},
   {id:'eau',label:'Eau',sub:'',val:76},
   {id:'internet',label:'Freebox Internet',sub:'',val:49.99},
@@ -683,48 +680,19 @@ const CHARGES_TAXES=[
   {id:'cotis_banque',label:'Cotisation bancaire',sub:'',val:12.65},
 ];
 const CHARGES_ABOS=[
-  {id:'apple_music',label:'Apple Music Famille',sub:'Abonnement commun',val:16.99},
+  {id:'spotify',label:'Spotify famille',sub:'Abonnement commun',val:4.99},
   {id:'free_vous',label:'Free mobile (Florent)',sub:'Forfait commun',val:9.99},
   {id:'free_elle',label:'Free mobile (Mathilda)',sub:'Forfait commun',val:9.99},
   {id:'gazette_d',label:'Gazette Dietrich',sub:'',val:11.9},
   {id:'gazette_b',label:'Gazette Blancart',sub:'',val:5.95},
   {id:'gazette_g',label:'Gazette Guégan',sub:'',val:5.95},
 ];
-let CUSTOM_CHARGES=[];
-let ALL_CHARGES=[...CHARGES_LOGEMENT,...CHARGES_ENERGIE,...CHARGES_VEHICULES,...CHARGES_MUTUELLES,...CHARGES_TAXES,...CHARGES_ABOS];
-function refreshAllCharges(){ALL_CHARGES=[...CHARGES_LOGEMENT,...CHARGES_ENERGIE,...CHARGES_VEHICULES,...CHARGES_MUTUELLES,...CHARGES_TAXES,...CHARGES_ABOS,...CUSTOM_CHARGES];}
+const ALL_CHARGES=[...CHARGES_LOGEMENT,...CHARGES_ENERGIE,...CHARGES_VEHICULES,...CHARGES_MUTUELLES,...CHARGES_TAXES,...CHARGES_ABOS];
 
 function fmt(n){return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
 function fmtr(n){return Math.round(n).toLocaleString('fr-FR')+' €';}
 function getVal(id){const e=document.getElementById(id);return e?parseFloat(e.value)||0:0;}
 function sumDef(def){return def.reduce((s,c)=>s+getVal('c-'+c.id),0);}
-
-function renderCustomCharges(){
-  const el=document.getElementById('charges-autres');
-  if(!el) return;
-  el.innerHTML='';
-  CUSTOM_CHARGES.forEach(c=>{
-    const r=document.createElement('div'); r.className='row';
-    r.innerHTML=`<div class="row-left"><div class="row-label">${c.label}</div><div class="row-sub-label">Dépense ajoutée</div></div><div class="row-right"><input type="number" id="c-${c.id}" value="${c.val}" min="0" step="0.01" inputmode="decimal" oninput="recalc()"><span style="font-size:12px;color:var(--text3)">€</span><button type="button" class="btn-danger" aria-label="Supprimer ${c.label}" onclick="deleteCharge('${c.id}')">Supprimer</button></div>`;
-    el.appendChild(r);
-  });
-}
-
-function addCharge(event){
-  event.preventDefault();
-  const name=document.getElementById('charge-name').value.trim();
-  const amount=parseFloat(document.getElementById('charge-amount').value);
-  if(!name || !Number.isFinite(amount) || amount<0) return;
-  CUSTOM_CHARGES.push({id:'custom_'+Date.now(),label:name,sub:'Dépense ajoutée',val:amount});
-  refreshAllCharges(); renderCustomCharges();
-  document.getElementById('charge-form').reset();
-  recalc();
-}
-
-function deleteCharge(id){
-  CUSTOM_CHARGES=CUSTOM_CHARGES.filter(c=>c.id!==id);
-  refreshAllCharges(); renderCustomCharges(); recalc();
-}
 
 function buildSection(def,cid){
   const el=document.getElementById(cid);el.innerHTML='';
@@ -1009,8 +977,6 @@ window.pinDel      = pinDel;
 window.toggleCheck = toggleCheck;
 window.showView    = showView;
 window.recalc      = recalc;
-window.addCharge   = addCharge;
-window.deleteCharge = deleteCharge;
 window.syncEpargne = syncEpargne;
 window.updateMoisVirement = updateMoisVirement;
 window.ouvrirGmail = ouvrirGmail;
@@ -1116,7 +1082,6 @@ function appInit(){
   buildSection(CHARGES_MUTUELLES,'charges-mutuelles');
   buildSection(CHARGES_TAXES,'charges-taxes');
   buildSection(CHARGES_ABOS,'charges-abos');
-  renderCustomCharges();
   initVirementMois();
   // Charger depuis Firebase puis écouter les changements en temps réel
   onSnapshot(DOC_REF, snap => {
