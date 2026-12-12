@@ -636,7 +636,7 @@ footer{text-align:center;padding:1.5rem 1rem;font-size:11px;color:var(--text3);f
 
 </main>
 
-<footer>Budget familial · Données locales · Aucune donnée envoyée</footer>
+<footer>Budget familial · Données synchronisées entre vos appareils via Firebase</footer>
 
 <!-- BOTTOM NAV -->
 <nav class="bottom-nav">
@@ -913,7 +913,7 @@ function ouvrirGmail(){
   const date=document.getElementById('inp-date-virement').value;
   const moisLabel=MOIS_FR[moisIdx];
   const vous=getVal('inp-vous'),elle=getVal('inp-elle');
-  const charges=sumDef(ALL_CHARGES);
+  const charges=sumDef(ALL_CHARGES)+customExpenses.reduce((sum,e)=>sum+(Number(e.amount)||0),0);
   const imprevus=getVal('inp-imprevus'),epargne=getVal('inp-epargne');
   const comptes=[
     {label:'Compte courses',bank:'Fortunéo',montant:250},
@@ -1048,7 +1048,7 @@ function collecterDonnees(){
     imprevus: document.getElementById('inp-imprevus').value,
     epargne: document.getElementById('inp-epargne').value,
     charges: {},
-    checks: collecterChecks()
+    depensesPerso: customExpenses, checks: collecterChecks()
   };
   ALL_CHARGES.forEach(c => {
     const el = document.getElementById('c-'+c.id);
@@ -1059,10 +1059,10 @@ function collecterDonnees(){
 
 function appliquerDonnees(data){
   if(!data) return;
-  if(data.vous) document.getElementById('inp-vous').value = data.vous;
-  if(data.elle) document.getElementById('inp-elle').value = data.elle;
-  if(data.imprevus) document.getElementById('inp-imprevus').value = data.imprevus;
-  if(data.epargne){
+  if(data.vous !== undefined && data.vous !== null) document.getElementById('inp-vous').value = data.vous;
+  if(data.elle !== undefined && data.elle !== null) document.getElementById('inp-elle').value = data.elle;
+  if(data.imprevus !== undefined && data.imprevus !== null) document.getElementById('inp-imprevus').value = data.imprevus;
+  if(data.epargne !== undefined && data.epargne !== null){
     document.getElementById('inp-epargne').value = data.epargne;
     document.getElementById('inp-epargne2').value = data.epargne;
   }
@@ -1073,7 +1073,7 @@ function appliquerDonnees(data){
     });
   }
   // Restaurer les cases après un court délai pour laisser buildLignes finir
-  if(data.checks) setTimeout(()=>appliquerChecks(data.checks), 200);
+  if(data.checks) setTimeout(()=>appliquerChecks(data.checks), 200); if(Array.isArray(data.depensesPerso)){ customExpenses=data.depensesPerso; localStorage.setItem(CUSTOM_EXPENSES_KEY, JSON.stringify(customExpenses)); renderCustomExpenses(); recalcSansSync(); }
 }
 
 let saveTimer = null;
@@ -1113,7 +1113,7 @@ function demarrerSync(){
 // Patch recalc : version avec sauvegarde et version sans (pour éviter boucle infinie)
 const _recalcOrig = recalc;
 function recalcSansSync(){ _recalcOrig(); }
-recalc = function(){ _recalcOrig(); sauvegarder(); };
+recalc = function(){ _recalcOrig(); sauvegarder(); }; window.recalc = recalc;
 
 // ── INIT ─────────────────────────────────────────────
 function appInit(){
